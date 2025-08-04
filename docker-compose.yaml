@@ -1,0 +1,42 @@
+services:
+  importer-mysql:
+    image: mysql:8
+    container_name: importer-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      TZ: Asia/Seoul
+      MYSQL_DATABASE: node-data-importer-db
+      MYSQL_ROOT_PASSWORD: 1234
+      MYSQL_USER: admin
+      MYSQL_PASSWORD: 1234
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - ./initdb.d:/docker-entrypoint-initdb.d
+      - ./conf/mysql.cnf:/etc/mysql/conf.d/mysql.cnf
+      - ./mysql-data:/var/lib/mysql
+
+  importer-redis:
+    image: redis:7.0
+    container_name: importer-redis
+    ports:
+      - "6379:6379"
+    command:
+      - "redis-server"
+      - "--requirepass"
+      - "redispass"
+
+
+  node-data-importer:
+    image: "snapshot-docker.bithumb.com/node-data-importer:latest"
+    container_name: node-data-importer
+    volumes:
+      - ./dockerfile:/app/dockerfile
+    ports:
+      - "8080:8080"
+#    environment:
+    depends_on:
+      - importer-mysql
+      - importer-redis
